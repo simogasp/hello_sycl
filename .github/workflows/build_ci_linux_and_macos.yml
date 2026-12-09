@@ -1,0 +1,74 @@
+name: CI-Build-linux-and-macos
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 8 * * 1"
+    
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-latest, 
+        os: [macos-latest]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7
+
+
+    # - name: Add Intel oneAPI APT repository
+    #   if: runner.os == 'Linux'
+    #   run: |
+    #     wget -O- https://intel.com | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
+    #     echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://intel.com all main" | sudo tee /etc/apt/sources.list.d/oneAPI.list
+
+    # - name: Install and cache Intel oneAPI DPC++
+    #   if: runner.os == 'Linux'
+    #   uses: awalsh128/cache-apt-pkgs-action@v2.0.4
+    #   with:
+    #     packages: intel-oneapi-compiler-dpcpp-cpp intel-oneapi-runtime-opencl intel-oneapi-runtime-tbb
+    #     version: 1.0
+    #     execute_install_scripts: true
+
+    # - name: Load Intel oneAPI environment (Linux)
+    #   if: runner.os == 'Linux'
+    #   run: |
+    #     bash -c 'source /opt/intel/oneapi/setvars.sh >/dev/null && env -0' | while IFS= read -r -d '' line; do
+    #       if [[ "$line" != *$'\n'* && "$line" != BASH_FUNC_* ]]; then
+    #         echo "$line" >> "$GITHUB_ENV"
+    #       fi
+    #     done
+    #     echo "CXX=icpx" >> "$GITHUB_ENV"
+
+
+    - name: Install macOS dependencies with caching
+      uses: tecolicom/actions-use-homebrew-tools@v1
+      if: runner.os == 'macOS'
+      with:
+          # put your list of homebrew packages here for the dependencies you need
+          tools: adaptivecpp
+
+    - name: Build (Release)
+      uses: lukka/run-cmake@v10
+      with:
+        configurePreset: 'release'
+        buildPreset: 'release'
+        # testPreset: 'release'
+
+    - name: Build (Debug)
+      uses: lukka/run-cmake@v10
+      with:
+        configurePreset: 'debug'
+        buildPreset: 'debug'
+        # testPreset: 'debug'
